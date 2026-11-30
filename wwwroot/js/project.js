@@ -39,7 +39,7 @@
             if (progressPercent > 100) progressPercent = 100;
         }
 
-        // ===  ШУКАЄМО ВОЛОНТЕРСЬКИЙ ЗАХІД ДЛЯ ЦЬОГО ПРОЄКТУ ===
+        // === ШУКАЄМО ВОЛОНТЕРСЬКИЙ ЗАХІД ДЛЯ ЦЬОГО ПРОЄКТУ ===
         try {
             const eventRes = await fetch(`/api/Event/project/${projectId}`);
             if (eventRes.ok) {
@@ -57,7 +57,7 @@
 
                     document.getElementById('event-info-location').textContent = ev.location;
 
-                    // 1. Витягуємо кількість місць з опису 
+                    // 1. Витягуємо кількість місць з опису
                     let totalSpots = 0;
                     const spotsMatch = ev.description.match(/\[Кількість місць:\s*(\d+)\]/);
                     if (spotsMatch && spotsMatch[1]) {
@@ -69,53 +69,58 @@
 
                     document.getElementById('project-event-block').style.display = 'block';
 
-                    // === ЛОГІКА ПРИЄДНАННЯ ДО ЗАХОДУ ===
-                    const currentUserId = localStorage.getItem('userId'); // ID користувача на головному сайті
+                    // === ЛОГІКА ПРИЄДНАННЯ ТА СКАСУВАННЯ ===
+                    const currentUserId = localStorage.getItem('userId');
                     const btnJoin = document.getElementById('btn-join-event');
+                    const btnCancelJoin = document.getElementById('btn-cancel-event-join');
                     const msgJoin = document.getElementById('join-event-message');
+                    const spotsDisplay = document.getElementById('event-info-spots');
 
-                    // 2. Рахуємо скільки вже записалося на цей захід
-                    let currentParticipantsCount = 0;
-                    let isAlreadyRegistered = false;
+                    // 2. Завантажуємо поточних учасників заходу
+                    let eventParticipants = [];
                     let currentVolunteerId = null;
+                    let myParticipationId = null;
 
                     try {
                         const partRes = await fetch(`/api/VolunteerParticipation/event/${ev.eventId}`);
                         if (partRes.ok) {
-                            const participants = await partRes.json();
-                            currentParticipantsCount = participants.length;
+                            eventParticipants = await partRes.json();
                         }
                     } catch (e) { console.log("Учасників ще немає"); }
 
-                    const availableSpots = totalSpots - currentParticipantsCount;
-                    document.getElementById('event-info-spots').textContent = `${availableSpots > 0 ? availableSpots : 0} з ${totalSpots}`;
+                    let availableSpots = Math.max(0, totalSpots - eventParticipants.length);
+                    spotsDisplay.textContent = `${availableSpots} з ${totalSpots}`;
 
                     // 3. Перевірки доступу
-                    if (!currentUserId) {
+                    const projStatusLower = (project.status || '').toLowerCase();
+                    if (projStatusLower === 'завершено' || projStatusLower === 'завершений') {
+                        msgJoin.textContent = "Цей захід уже завершено.";
+                        msgJoin.style.color = "#555";
+                    } else if (!currentUserId) {
                         msgJoin.textContent = "Станьте волонтером, щоб приєднатися до заходу.";
                     } else {
-                        // Перевіряємо, чи цей користувач є волонтером
                         try {
                             const volRes = await fetch(`/api/Volunteer/check/${currentUserId}`);
                             if (volRes.ok) {
                                 const volData = await volRes.json();
                                 if (!volData.isVolunteer) {
                                     msgJoin.textContent = "Тільки зареєстровані волонтери можуть брати участь. Подайте заявку у своєму кабінеті!";
+                                } else if ((volData.volunteerData.status || '').toLowerCase() === 'заблокований') {
+                                    msgJoin.textContent = "Ваш обліковий запис волонтера заблоковано назавжди. Ви не можете брати участь у заходах.";
+                                    msgJoin.style.color = "#d34c3d";
                                 } else {
                                     currentVolunteerId = volData.volunteerData.volunteerId;
 
-                                    // Перевіряємо, чи він вже натискав кнопку раніше
-                                    try {
-                                        const checkRes = await fetch(`/api/VolunteerParticipation/event/${ev.eventId}`);
-                                        if (checkRes.ok) {
-                                            const parts = await checkRes.json();
-                                            isAlreadyRegistered = parts.some(p => p.volunteerId === currentVolunteerId);
-                                        }
-                                    } catch (e) { }
-
-                                    if (isAlreadyRegistered) {
-                                        msgJoin.textContent = " Ви вже зареєстровані на цей захід!";
+                                    const myParticipation = eventParticipants.find(p => p.volunteerId === currentVolunteerId);
+                                    if (myParticipation) {
+                                        myParticipationId = myParticipation.participationId;
+                                        msgJoin.textContent = "Ви вже зареєстровані на цей захід!";
                                         msgJoin.style.color = "#3b7a57";
+
+                                        // Дозволяємо скасування, лише якщо статус ще "зареєстровано"
+                                        if ((myParticipation.statusPresence || '').toLowerCase() === 'зареєстровано') {
+                                            btnCancelJoin.style.display = "inline-block";
+                                        }
                                     } else if (availableSpots <= 0) {
                                         msgJoin.textContent = "На жаль, усі місця на цей захід вже зайняті.";
                                     } else {
@@ -137,7 +142,7 @@
                             const payload = {
                                 EventId: ev.eventId,
                                 VolunteerId: currentVolunteerId,
-                                EmployeeId: null 
+                                EmployeeId: null
                             };
 
                             const joinRes = await fetch('/api/VolunteerParticipation', {
@@ -147,19 +152,92 @@
                             });
 
                             if (joinRes.ok) {
+                                availableSpots = Math.max(0, availableSpots - 1);
+                                spotsDisplay.textContent = `${availableSpots} з ${totalSpots}`;
+
                                 btnJoin.style.display = 'none';
-                                msgJoin.textContent = " Ви успішно зареєстровані на цей захід!";
-                                msgJoin.style.color = "#3b7a57";
-                                document.getElementById('event-info-spots').textContent = `${availableSpots - 1 > 0 ? availableSpots - 1 : 0} з ${totalSpots}`;
-                            } else {
-                                msgJoin.textContent = "Помилка при реєстрації. Спробуйте пізніше.";
                                 btnJoin.disabled = false;
-                                btnJoin.textContent = " Приєднатися до заходу";
+                                btnJoin.textContent = "Приєднатися до заходу";
+
+                                msgJoin.textContent = "Ви успішно зареєстровані на цей захід!";
+                                msgJoin.style.color = "#3b7a57";
+
+                                // Отримуємо ID нового запису, щоб одразу працювала кнопка скасування
+                                try {
+                                    const updatedRes = await fetch(`/api/VolunteerParticipation/event/${ev.eventId}`);
+                                    if (updatedRes.ok) {
+                                        const updatedParts = await updatedRes.json();
+                                        const myNewPart = updatedParts.find(p => p.volunteerId === currentVolunteerId);
+                                        if (myNewPart) {
+                                            myParticipationId = myNewPart.participationId;
+                                            btnCancelJoin.style.display = 'inline-block';
+                                        }
+                                    }
+                                } catch { }
+                            } else {
+                                const errText = await joinRes.text();
+                                let errMsg = "Помилка при реєстрації. Спробуйте пізніше.";
+                                try {
+                                    const errJson = JSON.parse(errText);
+                                    if (errJson.message) errMsg = errJson.message;
+                                } catch { if (errText) errMsg = errText; }
+
+                                msgJoin.textContent = errMsg;
+                                msgJoin.style.color = "#d34c3d";
+                                btnJoin.disabled = false;
+                                btnJoin.textContent = "Приєднатися до заходу";
                             }
                         } catch (e) {
                             msgJoin.textContent = "Помилка зв'язку з сервером.";
+                            msgJoin.style.color = "#d34c3d";
                             btnJoin.disabled = false;
-                            btnJoin.textContent = " Приєднатися до заходу";
+                            btnJoin.textContent = "Приєднатися до заходу";
+                        }
+                    });
+
+                    // 5. Обробка натискання на кнопку "Скасувати реєстрацію"
+                    btnCancelJoin.addEventListener('click', async () => {
+                        if (!myParticipationId) return;
+                        if (!confirm("Ви впевнені, що хочете скасувати свою реєстрацію та звільнити місце?")) return;
+
+                        btnCancelJoin.disabled = true;
+                        btnCancelJoin.textContent = "Скасування...";
+
+                        try {
+                            const cancelRes = await fetch(`/api/VolunteerParticipation/${myParticipationId}`, {
+                                method: 'DELETE'
+                            });
+
+                            if (cancelRes.ok) {
+                                myParticipationId = null;
+                                availableSpots = Math.min(totalSpots, availableSpots + 1);
+                                spotsDisplay.textContent = `${availableSpots} з ${totalSpots}`;
+
+                                btnCancelJoin.style.display = 'none';
+                                btnCancelJoin.disabled = false;
+                                btnCancelJoin.textContent = "Скасувати реєстрацію";
+
+                                btnJoin.style.display = 'inline-block';
+                                msgJoin.textContent = "Реєстрацію скасовано. Місце звільнено.";
+                                msgJoin.style.color = "#555";
+                            } else {
+                                const errText = await cancelRes.text();
+                                let errMsg = "Не вдалося скасувати реєстрацію.";
+                                try {
+                                    const errJson = JSON.parse(errText);
+                                    if (errJson.message) errMsg = errJson.message;
+                                } catch { if (errText) errMsg = errText; }
+
+                                msgJoin.textContent = errMsg;
+                                msgJoin.style.color = "#d34c3d";
+                                btnCancelJoin.disabled = false;
+                                btnCancelJoin.textContent = "Скасувати реєстрацію";
+                            }
+                        } catch (e) {
+                            msgJoin.textContent = "Помилка зв'язку з сервером.";
+                            msgJoin.style.color = "#d34c3d";
+                            btnCancelJoin.disabled = false;
+                            btnCancelJoin.textContent = "Скасувати реєстрацію";
                         }
                     });
                 }
@@ -249,7 +327,6 @@
             btnSubmit.disabled = true;
 
             try {
-                // РЕАЛЬНИЙ ЗАПИС У БАЗУ ДАНИХ
                 const transactionData = {
                     ProjectId: parseInt(projectId),
                     Amount: parseFloat(amount),

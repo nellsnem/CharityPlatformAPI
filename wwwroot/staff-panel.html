@@ -74,22 +74,121 @@
             margin-bottom: 30px;
         }
 
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .kpi-card {
+            padding: 16px 20px;
+            border-radius: 8px;
+            border: 2px solid #3b2a1a;
+            box-shadow: 3px 3px 0px #3b2a1a;
+            color: #fbf3db;
+        }
+
+            .kpi-card .kpi-label {
+                font-size: 0.9rem;
+                opacity: 0.9;
+                margin-bottom: 6px;
+            }
+
+            .kpi-card .kpi-value {
+                font-size: 1.55rem;
+                font-weight: bold;
+            }
+
+            .kpi-card .kpi-sub {
+                font-size: 0.85rem;
+                margin-top: 6px;
+                opacity: 0.9;
+            }
+
+        .official-doc {
+            background-color: #fff;
+            color: #000;
+            border: 2px solid #3b2a1a;
+            border-radius: 6px;
+            padding: 30px;
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.5;
+        }
+
+            .official-doc h3, .official-doc h4 {
+                color: #000;
+                margin-top: 0;
+            }
+
+        .official-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0 20px 0;
+            font-size: 0.95rem;
+        }
+
+            .official-table th, .official-table td {
+                border: 1px solid #333;
+                padding: 8px 10px;
+                text-align: left;
+                color: #000;
+            }
+
+            .official-table th {
+                background-color: #f0ece0;
+                font-weight: bold;
+            }
+
         @media print {
             body * {
                 visibility: hidden;
             }
 
-            #receipt-block, #receipt-block * {
+            body.print-receipt #receipt-block,
+            body.print-receipt #receipt-block * {
                 visibility: visible;
             }
 
-            #receipt-block {
+            body.print-receipt #receipt-block {
                 position: absolute;
                 left: 0;
                 top: 0;
                 width: 100%;
                 box-shadow: none;
                 border: none;
+            }
+
+            body.print-report #official-report-block,
+            body.print-report #official-report-block * {
+                visibility: visible;
+            }
+
+            body.print-report #official-report-block {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 10px;
+            }
+
+            body.print-contract #contract-print-block,
+            body.print-contract #contract-print-block * {
+                visibility: visible;
+            }
+
+            body.print-contract #contract-print-block {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 15px;
             }
 
             .print-hide {
@@ -107,12 +206,15 @@
             <ul class="admin-nav">
                 <li id="menu-employees" style="display: block;"><a href="#" id="nav-employees" class="active"> Працівники</a></li>
                 <li id="menu-projects" style="display: block;"><a href="#" id="nav-projects"> Проєкти та Запити</a></li>
+                <li id="menu-all-projects" style="display: block;"><a href="#" id="nav-all-projects"> Усі проєкти</a></li>
                 <li id="menu-transactions" style="display: block;"><a href="#" id="nav-transactions"> Транзакції</a></li>
                 <li id="menu-contracts" style="display: block;"><a href="#" id="nav-contracts"> Договори</a></li>
+                <li id="menu-reports" style="display: block;"><a href="#" id="nav-reports"> Звітність та аналітика</a></li>
 
                 <!-- МЕНЮ ДЛЯ КООРДИНАТОРА ВОЛОНТЕРІВ -->
                 <li id="menu-volunteers" style="display: block;"><a href="#" id="nav-volunteers"> Організація заходів</a></li>
                 <li id="menu-active-events" style="display: block;"><a href="#" id="nav-active-events"> Облік годин</a></li>
+                <li id="menu-volunteers-list" style="display: block;"><a href="#" id="nav-volunteers-list"> Список волонтерів</a></li>
                 <li style="margin-top: 50px;"><a href="#" id="staff-logout" style="color: #d34c3d; border-color: #d34c3d;"> Вихід</a></li>
             </ul>
         </aside>
@@ -187,6 +289,22 @@
             <!-- ================= ВКЛАДКА 2: ТРАНЗАКЦІЇ ================= -->
             <div id="tab-transactions" class="tab-pane" style="display: none;">
 
+                <!-- 3 картки загального балансу фонду -->
+                <div class="kpi-grid">
+                    <div class="kpi-card" style="background-color: #3b7a57;">
+                        <div class="kpi-label">Усього надходжень (Донати)</div>
+                        <div class="kpi-value" id="fin-total-income">0 ₴</div>
+                    </div>
+                    <div class="kpi-card" style="background-color: #d34c3d;">
+                        <div class="kpi-label">Усього витрат</div>
+                        <div class="kpi-value" id="fin-total-expense">0 ₴</div>
+                    </div>
+                    <div class="kpi-card" style="background-color: #3b2a1a;">
+                        <div class="kpi-label">Поточний баланс фонду</div>
+                        <div class="kpi-value" id="fin-current-balance">0 ₴</div>
+                    </div>
+                </div>
+
                 <div class="admin-card">
                     <h3 style="margin-top: 0; color: #d34c3d;"> Проведення платежу (Витрата / Зарплата)</h3>
 
@@ -196,8 +314,10 @@
                             <input type="text" id="trans-type" class="retro-input" value="витрата" readonly style="background-color: #e5dcc3; color: #555; cursor: not-allowed;">
                         </div>
                         <div class="form-group">
-                            <label>ID Проєкту (пусто для ЗП/заг. витрат):</label>
-                            <input type="number" id="trans-project-id" class="retro-input" placeholder="Наприклад: 1 (якщо є)" min="1">
+                            <label>Проєкт (не обов'язково для ЗП/заг. витрат):</label>
+                            <select id="trans-project-id" class="retro-input">
+                                <option value="">-- Не вказано (ЗП / заг. витрати) --</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label>Сума (₴):</label>
@@ -208,15 +328,18 @@
                             <input type="text" id="trans-purpose" class="retro-input" placeholder="Оплата за ліки, Зарплата..." required>
                         </div>
 
-                        <!-- ОНОВЛЕННЯ: Додано поле для вибору ID Договору -->
                         <div class="form-group" style="background-color: #e5dcc3; padding: 10px; border-radius: 5px;">
-                            <label>ID Договору (якщо оплата постачальнику):</label>
-                            <input type="number" id="trans-contract-id" class="retro-input" placeholder="Наприклад: 1" min="1">
+                            <label>Договір (якщо оплата постачальнику):</label>
+                            <select id="trans-contract-id" class="retro-input">
+                                <option value="">-- Не вказано --</option>
+                            </select>
                         </div>
 
                         <div class="form-group" style="background-color: #e5dcc3; padding: 10px; border-radius: 5px;">
-                            <label>ID Працівника (тільки для зарплати):</label>
-                            <input type="number" id="trans-employee-id" class="retro-input" placeholder="Наприклад: 4" min="1">
+                            <label>Працівник (тільки для зарплати):</label>
+                            <select id="trans-employee-id" class="retro-input">
+                                <option value="">-- Не вказано --</option>
+                            </select>
                         </div>
 
                         <div class="form-group" style="display: flex; align-items: flex-end; grid-column: span 2;">
@@ -233,7 +356,6 @@
                         <p><strong>Призначення:</strong> <br><span id="receipt-purpose" style="font-size: 1.1rem;"></span></p>
                         <p id="receipt-project-row" style="display: none;"><strong>Віднесено до проєкту №:</strong> <span id="receipt-project"></span></p>
 
-                        <!-- ОНОВЛЕННЯ: Додано рядок для відображення Договору у квитанції -->
                         <p id="receipt-contract-row" style="display: none;"><strong>Згідно з договором №:</strong> <span id="receipt-contract"></span></p>
                         <p id="receipt-emp-row" style="display: none;"><strong>Співробітник №:</strong> <span id="receipt-emp"></span></p>
 
@@ -242,14 +364,21 @@
                         </div>
 
                         <div class="print-hide" style="display: flex; gap: 10px; margin-top: 30px;">
-                            <button type="button" class="btn-simple" onclick="window.print()" style="flex: 1; background-color: #e5dcc3; border-color: #3b2a1a; color: #3b2a1a;">🖨️ Друк</button>
+                            <button type="button" class="btn-simple" onclick="printReceipt()" style="flex: 1; background-color: #e5dcc3; border-color: #3b2a1a; color: #3b2a1a;">🖨️ Друк</button>
                             <button type="button" class="btn-simple btn-primary" id="btn-close-receipt" style="flex: 1;">Новий платіж</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="admin-card">
-                    <h3 style="margin-top: 0;">Історія транзакцій</h3>
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 15px;">
+                        <h3 style="margin: 0;">Історія транзакцій</h3>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="btn-filter-tx-all" class="btn-simple" style="padding: 5px 14px; font-size: 0.9rem; background-color: #3b2a1a; color: #fbf3db; border-color: #3b2a1a;">Усі</button>
+                            <button type="button" id="btn-filter-tx-income" class="btn-simple" style="padding: 5px 14px; font-size: 0.9rem; background-color: #e5dcc3; color: #3b7a57; border-color: #3b7a57;">Надходження</button>
+                            <button type="button" id="btn-filter-tx-expense" class="btn-simple" style="padding: 5px 14px; font-size: 0.9rem; background-color: #e5dcc3; color: #d34c3d; border-color: #d34c3d;">Витрати</button>
+                        </div>
+                    </div>
                     <table class="retro-table">
                         <thead>
                             <tr>
@@ -315,12 +444,16 @@
                     <h3 style="margin-top: 0;"> Реєстрація договору</h3>
                     <form id="create-contract-form" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;" novalidate>
                         <div class="form-group">
-                            <label>ID Постачальника:</label>
-                            <input type="number" id="con-supplier-id" class="retro-input" placeholder="Наприклад: 1" min="1" required>
+                            <label>Постачальник:</label>
+                            <select id="con-supplier-id" class="retro-input" required>
+                                <option value="" disabled selected>-- Оберіть постачальника --</option>
+                            </select>
                         </div>
                         <div class="form-group">
-                            <label>ID Проєкту:</label>
-                            <input type="number" id="con-project-id" class="retro-input" placeholder="Наприклад: 2" min="1" required>
+                            <label>Проєкт:</label>
+                            <select id="con-project-id" class="retro-input" required>
+                                <option value="" disabled selected>-- Оберіть проєкт --</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label>Дата підписання:</label>
@@ -354,18 +487,104 @@
                                 <th>Дата</th>
                                 <th>Предмет</th>
                                 <th>Сума (₴)</th>
-                                <th>Статус</th>
+                                <th>Статус та дії</th>
                             </tr>
                         </thead>
                         <tbody id="contracts-table-body">
                             <tr><td colspan="7">Завантаження даних...</td></tr>
                         </tbody>
                     </table>
+
+                    <!-- Бланк друку договору постачання -->
+                    <div id="contract-print-block" class="official-doc" style="display: none; margin-top: 25px;">
+                        <div class="print-hide" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px dashed #3b2a1a;">
+                            <strong style="color: #276345;">Попередній перегляд договору для підпису постачальником</strong>
+                            <div style="display: flex; gap: 10px;">
+                                <button type="button" class="btn-simple" onclick="window.print()" style="background-color: #276345; color: #fbf3db; border: none; padding: 6px 15px;">🖨️ Друкувати договір</button>
+                                <button type="button" class="btn-simple" id="btn-close-contract-print" style="background-color: #e5dcc3; color: #3b2a1a; padding: 6px 15px;">Закрити</button>
+                            </div>
+                        </div>
+
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <h3 style="margin: 0; font-size: 1.4rem;">ДОГОВІР ПОСТАЧАННЯ № <span id="cprint-id"></span></h3>
+                            <div style="font-size: 1rem; margin-top: 4px;">цільової благодійної допомоги за проєктом № <span id="cprint-project-id"></span></div>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 1rem;">
+                            <span><strong>м. Черкаси</strong></span>
+                            <span><strong>Дата укладення:</strong> <span id="cprint-date"></span> р.</span>
+                        </div>
+
+                        <p style="text-align: justify; margin-bottom: 15px;">
+                            <strong>Благодійна організація «ЄДНІСТЬ»</strong> (надалі — <em>Замовник</em>), в особі Директора, що діє на підставі Статуту, з однієї сторони, та
+                            <strong><span id="cprint-supplier-name"></span></strong> (код ЄДРПОУ: <strong><span id="cprint-supplier-edrpou"></span></strong>, надалі — <em>Постачальник</em>), з другої сторони, уклали цей Договір про наступне:
+                        </p>
+
+                        <h4 style="margin-bottom: 6px;">1. Предмет та вартість договору</h4>
+                        <p style="text-align: justify; margin-top: 0;">
+                            1.1. Постачальник зобов'язується передати у власність Замовника товар/послуги для реалізації благодійного проєкту «<span id="cprint-project-title"></span>», а Замовник зобов'язується прийняти та оплатити їх на умовах цього Договору.
+                        </p>
+
+                        <table class="official-table">
+                            <thead>
+                                <tr>
+                                    <th>Найменування предмета закупівлі</th>
+                                    <th style="width: 120px;">Кількість</th>
+                                    <th style="width: 160px;">Загальна сума (грн)</th>
+                                    <th style="width: 120px;">Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td id="cprint-subject"></td>
+                                    <td id="cprint-quantity"></td>
+                                    <td><strong id="cprint-amount"></strong></td>
+                                    <td id="cprint-status"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 style="margin-bottom: 6px;">2. Порядок підтвердження та приймання-передачі</h4>
+                        <p style="text-align: justify; margin-top: 0;">
+                            2.1. Підписанням цього Договору Постачальник підтверджує наявність товару, погоджену ціну та зобов'язується здійснити поставку у встановлений строк.<br>
+                            2.2. Договір складено у двох автентичних примірниках українською мовою — по одному для кожної зі Сторін.
+                        </p>
+
+                        <h4 style="margin-bottom: 10px;">3. Реквізити та підписи Сторін</h4>
+                        <table class="official-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50%;">ЗАМОВНИК (Благодійна організація)</th>
+                                    <th style="width: 50%;">ПОСТАЧАЛЬНИК (Контрагент)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="vertical-align: top;">
+                                        <strong>БО «ЄДНІСТЬ»</strong><br>
+                                        Призначення: цільова благодійна діяльність<br>
+                                        Проєкт № <span id="cprint-project-id-2"></span><br><br><br>
+                                        Директор БО «ЄДНІСТЬ»<br>
+                                        _______________________ / _______________ /<br>
+                                        <small>М.П. (за наявності)</small>
+                                    </td>
+                                    <td style="vertical-align: top;">
+                                        <strong id="cprint-supplier-name-2"></strong><br>
+                                        Код ЄДРПОУ: <span id="cprint-supplier-edrpou-2"></span><br>
+                                        Контакти: <span id="cprint-supplier-contacts"></span><br><br><br>
+                                        Уповноважена особа Постачальника<br>
+                                        _______________________ / _______________ /<br>
+                                        <small>М.П. (за наявності)</small>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
             </div>
 
-            <!-- ================= ВКЛАДКА 4: ПРОЄКТИ (МЕНЕДЖЕР) ================= -->
+            <!-- ================= ВКЛАДКА 4: ПРОЄКТИ ТА ЗАПИТИ (МЕНЕДЖЕР) ================= -->
             <div id="tab-projects" class="tab-pane" style="display: none;">
 
                 <div class="admin-card" style="border-color: #3b7a57;">
@@ -380,8 +599,14 @@
                             <input type="number" id="proj-budget" class="retro-input" placeholder="Наприклад: 100000" min="1" step="1" required>
                         </div>
                         <div class="form-group">
-                            <label>ID Бенефіціара (опціонально):</label>
-                            <input type="number" id="proj-beneficiary-id" class="retro-input" placeholder="Якщо формується для конкретної особи" min="1">
+                            <label>Бенефіціар (опціонально):</label>
+                            <select id="proj-beneficiary-id" class="retro-input">
+                                <option value="">-- Не вказано (загальний збір) --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Відповідальний працівник (Менеджер):</label>
+                            <input type="text" id="proj-employee-display" class="retro-input" readonly style="background-color: #e5dcc3; color: #555; cursor: not-allowed;">
                         </div>
                         <div class="form-group" style="grid-column: span 2;">
                             <label>Опис проєкту:</label>
@@ -405,14 +630,50 @@
                 </div>
             </div>
 
-            <!-- ================= НОВА ВКЛАДКА 5: ВОЛОНТЕРИ (КООРДИНАТОР) ================= -->
+            <!-- ================= ВКЛАДКА 4.2: УСІ ПРОЄКТИ (МЕНЕДЖЕР) ================= -->
+            <div id="tab-all-projects" class="tab-pane" style="display: none;">
+                <div class="admin-card" style="border-color: #3b2a1a;">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 15px;">
+                        <div>
+                            <h3 style="margin: 0; color: #3b2a1a;">Реєстр усіх проєктів</h3>
+                            <p style="margin: 4px 0 0 0; font-size: 0.9rem; color: #555;">Огляд усіх запущених проєктів, їхнього прогресу збору та актуальних статусів.</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label for="manager-proj-status-filter" style="font-weight: bold; margin: 0;">Статус:</label>
+                            <select id="manager-proj-status-filter" class="retro-input" style="width: auto; min-width: 170px; padding: 6px 10px;">
+                                <option value="all">Усі статуси</option>
+                                <option value="активний">Активний (збір)</option>
+                                <option value="зібрано">Зібрано</option>
+                                <option value="захід">Захід</option>
+                                <option value="завершено">Завершено</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <table class="retro-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Назва проєкту</th>
+                                <th>Зібрано / Бюджет (₴)</th>
+                                <th>Початок</th>
+                                <th>Завершення</th>
+                                <th>Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manager-projects-table-body">
+                            <tr><td colspan="6" style="text-align: center;">Завантаження проєктів...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= ВКЛАДКА 5: ВОЛОНТЕРИ (КООРДИНАТОР) ================= -->
             <div id="tab-volunteers" class="tab-pane" style="display: none;">
 
-                <!-- Форма створення заходу (Схована за замовчуванням) -->
                 <div class="admin-card" id="event-creation-card" style="display: none; border-color: #d34c3d;">
                     <h3 style="margin-top: 0; color: #d34c3d;"> Організація заходу</h3>
 
-                    <!-- Інформація про проєкт для Координатора (тільки для читання) -->
                     <div style="background-color: #fbf3db; padding: 15px; border: 2px dashed #d34c3d; border-radius: 5px; margin-bottom: 20px;">
                         <strong style="color: #3b2a1a;">Пов'язаний проєкт:</strong> <span id="event-proj-title" style="font-weight: bold; font-size: 1.1rem;"></span><br>
                         <strong style="color: #3b2a1a; display: block; margin-top: 10px;">Початковий опис потреби (з контактами):</strong>
@@ -420,7 +681,6 @@
                     </div>
 
                     <form id="create-event-form" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;" novalidate>
-                        <!-- Прихований ID проєкту -->
                         <input type="hidden" id="event-project-id">
 
                         <div class="form-group" style="grid-column: span 2;">
@@ -440,13 +700,11 @@
 
                         <div class="form-group">
                             <label>Місце збору (Адреса):</label>
-                            <!-- Кнопку прибрано, поле залишено (адреса підтягнеться сюди сама) -->
                             <input type="text" id="event-location" class="retro-input" placeholder="Наприклад: Вул. Хрещатик, 22" required>
                         </div>
 
                         <div class="form-group">
                             <label>Телефон для зв'язку (Організатор заходу):</label>
-                            <!-- Кнопку прибрано, поле залишено для ручного вводу -->
                             <input type="text" id="event-contact-phone" class="retro-input" placeholder="Наприклад: +380991234567" required>
                         </div>
 
@@ -466,7 +724,7 @@
                 </div>
 
                 <div class="admin-card" id="volunteer-list-card">
-                    <h3 style="margin-top: 0; color: #3b7a57;">🎯 Проєкти, готові до реалізації (Статус: Зібрано)</h3>
+                    <h3 style="margin-top: 0; color: #3b7a57;">Проєкти, готові до реалізації (Статус: Зібрано)</h3>
                     <p style="font-size: 0.9rem; color: #555;">Тут відображаються лише ті проєкти, на які вже зібрано кошти. Оберіть проєкт, щоб організувати для нього волонтерський захід.</p>
 
                     <div id="volunteer-projects-container" style="display: flex; flex-direction: column; gap: 20px; margin-top: 20px;">
@@ -474,7 +732,8 @@
                     </div>
                 </div>
             </div>
-            <!-- ================= НОВА ВКЛАДКА 6: ОБЛІК ГОДИН (КООРДИНАТОР) ================= -->
+
+            <!-- ================= ВКЛАДКА 6: ОБЛІК ГОДИН (КООРДИНАТОР) ================= -->
             <div id="tab-active-events" class="tab-pane" style="display: none;">
 
                 <div class="admin-card" id="active-events-list-card">
@@ -486,7 +745,6 @@
                     </div>
                 </div>
 
-                <!-- Панель оцінювання конкретного заходу (Схована) -->
                 <div class="admin-card" id="event-attendance-card" style="display: none; border-color: #d34c3d;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                         <h3 style="margin: 0; color: #d34c3d;"> Список волонтерів на захід</h3>
@@ -494,6 +752,7 @@
                     </div>
 
                     <div style="background-color: #fbf3db; padding: 15px; border: 2px dashed #d34c3d; border-radius: 5px; margin-bottom: 20px;">
+                        <div style="color: #276345; font-weight: bold; font-size: 1rem; margin-bottom: 6px;" id="attendance-project-info">Проєкт: завантаження...</div>
                         <strong style="color: #3b2a1a; font-size: 1.2rem;" id="attendance-event-title">Назва заходу</strong><br>
                         <span style="color: #555; font-size: 0.9rem;" id="attendance-event-date">Дата...</span>
                     </div>
@@ -502,19 +761,212 @@
                         <thead>
                             <tr>
                                 <th>ID Волонтера</th>
+                                <th>Ім'я волонтера</th>
                                 <th>Статус присутності</th>
                                 <th>Відпрацьовані години</th>
-                                <th>Дія</th>
                             </tr>
                         </thead>
                         <tbody id="attendance-table-body">
                             <tr><td colspan="4">Завантаження волонтерів...</td></tr>
                         </tbody>
                     </table>
+
+                    <div style="margin-top: 25px; padding-top: 15px; border-top: 2px dashed #3b2a1a; display: flex; justify-content: flex-end;">
+                        <button type="button" id="btn-complete-project" class="btn-simple" style="background-color: #276345; color: #fbf3db; border: none; padding: 10px 20px; font-size: 1rem;">
+                            Завершити проєкт
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= ВКЛАДКА 7: СПИСОК ВОЛОНТЕРІВ (БЛОКУВАННЯ) ================= -->
+            <div id="tab-volunteers-list" class="tab-pane" style="display: none;">
+                <div class="admin-card">
+                    <h3 style="margin-top: 0; color: #3b2a1a;">Реєстр волонтерів</h3>
+                    <p style="font-size: 0.9rem; color: #555;">Усі зареєстровані волонтери організації. Блокування діє назавжди та забороняє участь у заходах.</p>
+
+                    <table class="retro-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>ПІБ</th>
+                                <th>Телефон</th>
+                                <th>Рейтинг (год.)</th>
+                                <th>Не з'явився</th>
+                                <th>Статус</th>
+                                <th>Дія</th>
+                            </tr>
+                        </thead>
+                        <tbody id="volunteers-list-body">
+                            <tr><td colspan="7">Завантаження списку волонтерів...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================= ВКЛАДКА 8: ЗВІТНІСТЬ ТА АНАЛІТИКА (ДПС / ДИРЕКТОР / БУХГАЛТЕР) ================= -->
+            <div id="tab-reports" class="tab-pane" style="display: none;">
+
+                <!-- Панель вибору періоду та друку -->
+                <div class="admin-card">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 15px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+                            <div class="form-group" style="margin: 0;">
+                                <label>Період звіту:</label>
+                                <select id="report-period-type" class="retro-input" style="min-width: 190px;">
+                                    <option value="month">За обраний місяць</option>
+                                    <option value="all">За весь час діяльності</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="report-month-wrap" style="margin: 0;">
+                                <label>Місяць:</label>
+                                <input type="month" id="report-month-input" class="retro-input">
+                            </div>
+                            <button type="button" id="btn-refresh-report" class="btn-simple btn-primary" style="padding: 10px 18px;">Сформувати</button>
+                        </div>
+
+                        <button type="button" onclick="printOfficialReport()" class="btn-simple" style="background-color: #276345; color: #fbf3db; border: none; padding: 10px 20px; font-size: 1rem;">
+                            🖨️ Друкувати офіційний звіт (PDF / ДПС)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Візуальні картки показників -->
+                <div class="kpi-grid">
+                    <div class="kpi-card" style="background-color: #3b7a57;">
+                        <div class="kpi-label">Надходження за період</div>
+                        <div class="kpi-value" id="rep-kpi-income">0 ₴</div>
+                        <div class="kpi-sub" id="rep-kpi-income-count">Транзакцій: 0</div>
+                    </div>
+                    <div class="kpi-card" style="background-color: #b5651d;">
+                        <div class="kpi-label">Витрати на проєкти</div>
+                        <div class="kpi-value" id="rep-kpi-proj-exp">0 ₴</div>
+                        <div class="kpi-sub">Цільові закупівлі та допомога</div>
+                    </div>
+                    <div class="kpi-card" style="background-color: #8b3a3a;">
+                        <div class="kpi-label">Адміністративні витрати</div>
+                        <div class="kpi-value" id="rep-kpi-admin-exp">0 ₴</div>
+                        <div class="kpi-sub" id="rep-kpi-admin-pct">0% від доходу (ліміт ДПС: 20%)</div>
+                    </div>
+                    <div class="kpi-card" style="background-color: #3b2a1a;">
+                        <div class="kpi-label">Успішно завершено проєктів</div>
+                        <div class="kpi-value" id="rep-kpi-proj-done">0 / 0</div>
+                        <div class="kpi-sub" id="rep-kpi-vol-hours">Волонтери: 0 год.</div>
+                    </div>
+                </div>
+
+                <!-- Офіційний документ для друку (Звіт організації) -->
+                <div class="admin-card">
+                    <div id="official-report-block" class="official-doc">
+                        <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px;">
+                            <div style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;">Благодійна організація «ЄДНІСТЬ»</div>
+                            <h3 style="margin: 8px 0 4px 0; font-size: 1.45rem;">ФІНАНСОВО-АНАЛІТИЧНИЙ ЗВІТ</h3>
+                            <div style="font-size: 1rem;">про використання доходів та реалізацію благодійних проєктів</div>
+                            <div style="font-size: 0.95rem; margin-top: 6px;">
+                                <strong>Звітний період:</strong> <span id="doc-period-label">—</span> |
+                                <strong>Дата формування:</strong> <span id="doc-generated-date">—</span>
+                            </div>
+                        </div>
+
+                        <h4>1. Фінансові результати та контроль цільового використання коштів (для ДПС)</h4>
+                        <table class="official-table">
+                            <thead>
+                                <tr>
+                                    <th>Показник</th>
+                                    <th style="width: 180px;">Сума (грн)</th>
+                                    <th>Примітка / Норматив</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Загальна сума благодійних надходжень (донатів)</td>
+                                    <td><strong id="doc-income">0.00</strong></td>
+                                    <td id="doc-income-note">Кількість надходжень: 0</td>
+                                </tr>
+                                <tr>
+                                    <td>Цільові витрати на благодійні проєкти та закупівлі</td>
+                                    <td><strong id="doc-proj-exp">0.00</strong></td>
+                                    <td>Витрати за проєктами та договорами постачальників</td>
+                                </tr>
+                                <tr>
+                                    <td>Адміністративні витрати (зарплата штату, утримання)</td>
+                                    <td><strong id="doc-admin-exp">0.00</strong></td>
+                                    <td id="doc-admin-compliance">Частка: 0% (відповідає ліміту ≤ 20% за ст. 16 ЗУ)</td>
+                                </tr>
+                                <tr style="background-color: #f8f5ec;">
+                                    <td><strong>Усього витрачено за період</strong></td>
+                                    <td><strong id="doc-total-exp">0.00</strong></td>
+                                    <td>Сума цільових та адміністративних витрат</td>
+                                </tr>
+                                <tr style="background-color: #eef5f0;">
+                                    <td><strong>Залишок коштів за період (Сальдо)</strong></td>
+                                    <td><strong id="doc-balance">0.00</strong></td>
+                                    <td>Перехідний залишок на благодійну діяльність</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4>2. Результативність благодійних проєктів та волонтерської діяльності</h4>
+                        <table class="official-table">
+                            <thead>
+                                <tr>
+                                    <th>Напрямок</th>
+                                    <th style="width: 150px;">Кількість</th>
+                                    <th>Деталізація</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Благодійні проєкти за період</td>
+                                    <td><strong id="doc-proj-total">0</strong></td>
+                                    <td id="doc-proj-breakdown">Завершено: 0 | У роботі / збір: 0</td>
+                                </tr>
+                                <tr>
+                                    <td>Запити від бенефіціарів</td>
+                                    <td><strong id="doc-req-total">0</strong></td>
+                                    <td id="doc-req-breakdown">Схвалено: 0 | Відхилено: 0 | Нові: 0</td>
+                                </tr>
+                                <tr>
+                                    <td>Волонтерські заходи та трудова участь</td>
+                                    <td><strong id="doc-events-total">0</strong></td>
+                                    <td id="doc-vol-breakdown">Відпрацьовано годин: 0 | Активних волонтерів у базі: 0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4>3. Реєстр витратних операцій за звітний період</h4>
+                        <table class="official-table">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Призначення платежу</th>
+                                    <th>Категорія</th>
+                                    <th style="width: 140px;">Сума (грн)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doc-expenses-tbody">
+                                <tr><td colspan="4" style="text-align: center;">Завантаження...</td></tr>
+                            </tbody>
+                        </table>
+
+                        <div style="margin-top: 35px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; font-size: 0.95rem;">
+                            <div>
+                                <strong>Керівник (Директор) БО «ЄДНІСТЬ»</strong><br><br>
+                                _______________________ / _________________ /
+                            </div>
+                            <div>
+                                <strong>Відповідальна особа (Бухгалтер)</strong><br><br>
+                                _______________________ / <span id="doc-author-name">_________________</span> /
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px; font-size: 0.85rem; color: #444;">
+                            Документ сформовано автоматично в інформаційній системі БО «ЄДНІСТЬ» для внутрішнього аудиту, публічної звітності та подання до органів ДПС.
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
-    <script src="js/staff-panel.js?v=3"></script>
+    <script src="js/staff-panel.js?v=14"></script>
 </body>
 </html>

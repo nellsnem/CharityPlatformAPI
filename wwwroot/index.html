@@ -5,6 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>БО "ЄДНІСТЬ"</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .filter-bar {
+            background-color: #fbf3db;
+            border: 2px solid #3b2a1a;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 30px;
+            box-shadow: 4px 4px 0px #3b2a1a;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            font-family: 'Neucha', cursive;
+            font-size: 1.25rem;
+            padding: 6px 16px;
+            border: 2px solid #3b2a1a;
+            border-radius: 5px;
+            background-color: #e5dcc3;
+            color: #3b2a1a;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+            .filter-btn:hover {
+                background-color: #3b2a1a;
+                color: #fbf3db;
+            }
+
+            .filter-btn.active {
+                background-color: #3b2a1a;
+                color: #fbf3db;
+            }
+
+        .search-box {
+            flex: 1;
+            min-width: 240px;
+            max-width: 360px;
+        }
+
+            .search-box input {
+                width: 100%;
+                padding: 8px 14px;
+                border: 2px solid #3b2a1a;
+                border-radius: 5px;
+                background-color: #fff;
+                font-family: 'Nunito', sans-serif;
+                font-size: 1rem;
+                color: #3b2a1a;
+                box-sizing: border-box;
+            }
+
+                .search-box input:focus {
+                    outline: none;
+                    border-color: #3b7a57;
+                }
+    </style>
 </head>
 <body>
     <div class="top-border"></div>
@@ -12,22 +78,35 @@
     <nav>
         <h1>БО "ЄДНІСТЬ"</h1>
         <div class="links">
-            <!-- Додано кнопку для переходу в адмін-панель -->
             <a href="staff-login.html" style="color: #3b7a57; font-weight: bold; margin-right: 15px;">адмін-панель</a>
-            <a href="#">проєкти</a>
-            <a href="#">про нас</a>
-            <a href="#">контакти</a>
+            <a href="index.html">проєкти</a>
+            <a href="rating.html" style="color: #d34c3d; font-weight: bold;">результати та рейтинг</a>
             <a href="auth.html" id="auth-link" class="btn-nav">увійти</a>
         </div>
     </nav>
 
     <div class="container">
         <h2 class="page-title">наші активні збори!</h2>
+
+        <!-- Панель пошуку та фільтрів -->
+        <div class="filter-bar">
+            <div class="filter-buttons">
+                <button type="button" class="filter-btn active" data-filter="all">Усі</button>
+                <button type="button" class="filter-btn" data-filter="активний">Активні збори</button>
+                <button type="button" class="filter-btn" data-filter="зібрано">Зібрані</button>
+                <button type="button" class="filter-btn" data-filter="захід">Захід</button>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="project-search-input" placeholder="Пошук проєкту за назвою...">
+            </div>
+        </div>
+
         <div id="projects-container" class="projects-grid">
             <p class="loading-text">завантаження...</p>
         </div>
     </div>
 
-    <script src="js/main.js"></script>
+    <script src="js/main.js?v=2"></script>
 </body>
 </html>

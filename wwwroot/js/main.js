@@ -1,10 +1,36 @@
 const API_URL = '/api/Project';
-const FINANCE_API = '/api/Finance'; 
+const FINANCE_API = '/api/Finance';
+
+let cachedProjects = [];
+let cachedTransactions = [];
+let currentFilter = 'all';
+let currentSearch = '';
 
 document.addEventListener('DOMContentLoaded', () => {
+    setupFilters();
     loadProjects();
     checkAuth();
 });
+
+function setupFilters() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.getAttribute('data-filter');
+            renderProjects(cachedProjects, cachedTransactions);
+        });
+    });
+
+    const searchInput = document.getElementById('project-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            currentSearch = e.target.value.trim().toLowerCase();
+            renderProjects(cachedProjects, cachedTransactions);
+        });
+    }
+}
 
 function checkAuth() {
     const authLink = document.getElementById('auth-link');
@@ -34,19 +60,19 @@ async function loadProjects() {
     try {
         const response = await fetch(API_URL);
         if (!response.ok) throw new Error('Помилка');
-        const projects = await response.json();
+        cachedProjects = await response.json();
 
-        let allTransactions = [];
+        cachedTransactions = [];
         try {
             const financeRes = await fetch(FINANCE_API);
             if (financeRes.ok) {
-                allTransactions = await financeRes.json();
+                cachedTransactions = await financeRes.json();
             }
         } catch (e) {
             console.log("Контролер транзакцій недоступний");
         }
 
-        renderProjects(projects, allTransactions);
+        renderProjects(cachedProjects, cachedTransactions);
     } catch (error) {
         document.getElementById('projects-container').innerHTML =
             '<p class="loading-text">Не вдалося завантажити дані :(</p>';
@@ -57,21 +83,32 @@ function renderProjects(projects, transactions) {
     const container = document.getElementById('projects-container');
     container.innerHTML = '';
 
-    // === Фільтруємо проєкти за статусом ===
+    // Дозволені статуси на головній сторінці
     const allowedStatuses = ['активний', 'зібрано', 'захід'];
 
     const visibleProjects = projects.filter(project => {
         const status = (project.status || '').toLowerCase().trim();
-        return allowedStatuses.includes(status);
+        if (!allowedStatuses.includes(status)) return false;
+
+        if (currentFilter !== 'all' && status !== currentFilter) return false;
+
+        if (currentSearch) {
+            const title = (project.title || '').toLowerCase();
+            const desc = (project.description || '').toLowerCase();
+            if (!title.includes(currentSearch) && !desc.includes(currentSearch)) {
+                return false;
+            }
+        }
+
+        return true;
     });
 
     if (visibleProjects.length === 0) {
-        container.innerHTML = '<p class="loading-text">Наразі немає активних зборів.</p>';
+        container.innerHTML = '<p class="loading-text" style="grid-column: 1 / -1;">За обраним фільтром проєктів не знайдено.</p>';
         return;
     }
 
     visibleProjects.forEach(project => {
-
         const projId = project.projectId || project.id || project.ProjectId;
 
         let collectedAmount = 0;
@@ -94,7 +131,9 @@ function renderProjects(projects, transactions) {
             shortDescription = shortDescription.substring(0, 100) + "...";
         }
 
-        // HTML картки (з виправленим перенесенням тексту)
+        const statusLower = (project.status || '').toLowerCase().trim();
+        const btnText = statusLower === 'активний' ? 'Підтримати' : 'Детальніше';
+
         const card = `
             <div class="project-card">
                 <h3>${project.title}</h3>
@@ -114,7 +153,7 @@ function renderProjects(projects, transactions) {
                     <span>Ціль: ${project.approvedBudget.toLocaleString('uk-UA')} грн</span>
                 </div>
                 
-                <button class="btn-simple" onclick="window.location.href='project.html?id=${projId}'">Підтримати</button>
+                <button class="btn-simple" onclick="window.location.href='project.html?id=${projId}'">${btnText}</button>
             </div>
         `;
         container.innerHTML += card;

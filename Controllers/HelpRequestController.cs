@@ -21,13 +21,16 @@ namespace CharityPlatformAPI.Controllers
         [HttpPost]
         public async Task<ActionResult> CreateHelpRequest(HelpRequestCreateDTO dto)
         {
+            var beneficiary = await _context.Beneficiaries.FindAsync(dto.BeneficiaryId);
 
-            bool beneficiaryExists = await _context.Beneficiaries.AnyAsync(u => u.BeneficiaryId == dto.BeneficiaryId);
-
-            if (!beneficiaryExists)
+            if (beneficiary == null)
             {
                 return NotFound(new { message = "Такого бенефіціара немає." });
+            }
 
+            if (beneficiary.Status != null && beneficiary.Status.ToLower() == "заблокований")
+            {
+                return BadRequest(new { message = "Ваш обліковий запис бенефіціара заблоковано назавжди. Створення нових запитів недоступне." });
             }
 
             var newRequest = new HelpRequest
@@ -37,12 +40,10 @@ namespace CharityPlatformAPI.Controllers
                 DeliveryAddress = dto.DeliveryAddress,
                 DocumentPath = dto.DocumentPath,
                 Status = "нове"
-
             };
             _context.HelpRequests.Add(newRequest);
             await _context.SaveChangesAsync();
             return Ok(new { message = "Запит успішно створено!" });
-
         }
 
         //ПОКАЗУЄ СПИСОК ЗАПИТІВ

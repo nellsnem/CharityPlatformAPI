@@ -10,5 +10,7 @@ namespace CharityPlatformAPI.DTOs
 
         [Range(0, 24, ErrorMessage = "Кількість годин має бути від 0 до 24.")]
         public decimal? HoursWorked { get; set; }
+
+        public int? EmployeeId { get; set; }
     }
 }

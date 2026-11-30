@@ -149,5 +149,27 @@ namespace CharityPlatformAPI.Controllers
             await _context.SaveChangesAsync();
             return Ok(new { message = "Дані заходу успішно оновлено!" });
         }
+        // ЗАВЕРШИТИ ПРОЄКТ
+        [HttpPut("project/{projectId}/complete")]
+        public async Task<ActionResult> CompleteProject(int projectId)
+        {
+            var project = await _context.Projects.FindAsync(projectId);
+            if (project == null)
+            {
+                return NotFound(new { message = "Проєкт не знайдено." });
+            }
+
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            if (project.StartDate.HasValue && today < project.StartDate.Value)
+            {
+                today = project.StartDate.Value;
+            }
+
+            project.Status = "завершено";
+            project.EndDate = today;
+
+            await _context.SaveChangesAsync();
+            return Ok(new { message = $"Проєкт №{projectId} успішно завершено ({today:dd.MM.yyyy})!" });
+        }  
     }
 }

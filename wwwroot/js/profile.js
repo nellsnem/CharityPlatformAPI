@@ -44,6 +44,8 @@
     const btnVolunteer = document.getElementById('btn-volunteer');
     const panelVolunteer = document.getElementById('volunteer-panel');
 
+    let activeVolunteerId = null;
+    let activeVolunteerStatus = 'активний';
 
     // ==========================================
     // ЛОГІКА БЕНЕФІЦІАРА
@@ -60,7 +62,6 @@
         requestsBody.innerHTML = '<tr><td colspan="3">Завантаження...</td></tr>';
 
         try {
-            // 1. Перевіряємо, чи є користувач бенефіціаром
             const checkBenResponse = await fetch(`/api/Beneficiary/check/${userId}`);
             if (!checkBenResponse.ok) throw new Error("Помилка");
             const checkBenData = await checkBenResponse.json();
@@ -71,11 +72,31 @@
             }
 
             const beneficiaryId = checkBenData.beneficiaryData.beneficiaryId;
+            const beneficiaryStatus = (checkBenData.beneficiaryData.status || '').toLowerCase();
+            let benBlockedBanner = document.getElementById('beneficiary-blocked-banner');
 
-            // 2. Отримуємо всі запити
-            const reqResponse = await fetch('/api/HelpRequest');
+            if (beneficiaryStatus === 'заблокований') {
+                if (btnNewRequest) btnNewRequest.style.display = 'none';
+                if (!benBlockedBanner) {
+                    benBlockedBanner = document.createElement('div');
+                    benBlockedBanner.id = 'beneficiary-blocked-banner';
+                    benBlockedBanner.style.cssText = 'background-color: #fdecea; border: 2px solid #d34c3d; color: #d34c3d; padding: 12px 15px; border-radius: 5px; font-weight: bold; margin-bottom: 15px;';
+                    benBlockedBanner.textContent = 'Ваш обліковий запис бенефіціара заблоковано назавжди через порушення правил. Подання нових запитів на допомогу недоступне.';
+                    dashboardBenView.prepend(benBlockedBanner);
+                }
+            } else {
+                if (btnNewRequest) btnNewRequest.style.display = 'inline-block';
+                if (benBlockedBanner) benBlockedBanner.remove();
+            }
+
+            const [reqResponse, projResponse] = await Promise.all([
+                fetch('/api/HelpRequest'),
+                fetch('/api/Project')
+            ]);
             if (!reqResponse.ok) throw new Error("Помилка");
+
             const allRequests = await reqResponse.json();
+            const allProjects = projResponse.ok ? await projResponse.json() : [];
 
             const myRequests = allRequests.filter(r => r.beneficiaryId === beneficiaryId);
 
@@ -89,19 +110,31 @@
                 const statusLower = (req.status || '').toLowerCase();
                 const statusColor = (statusLower === 'в обробці' || statusLower === 'нове') ? '#d34c3d' : '#3b7a57';
 
-                // === РОЗУМНИЙ ВИВІД СТАТУСУ З КНОПКОЮ ===
+                const linkedProject = allProjects.find(p =>
+                    (req.projectId && p.projectId === req.projectId) ||
+                    p.requestId === req.requestId
+                );
+                const projectStatusLower = (linkedProject && linkedProject.status)
+                    ? linkedProject.status.toLowerCase()
+                    : '';
+                const targetProjectId = req.projectId || (linkedProject ? linkedProject.projectId : null);
+
                 let statusHtml = `<span style="color: ${statusColor}; font-weight: bold;">${req.status}</span>`;
 
-                // Перевіряємо, чи статус "схвалено" і чи є ID проєкту з бекенду
-                if (statusLower === 'схвалено' && req.projectId) {
+                if (projectStatusLower === 'завершено' || projectStatusLower === 'завершений') {
                     statusHtml = `
-                        <span style="color: #3b7a57; font-weight: bold;">Схвалено </span><br>
-                        <a href="project.html?id=${req.projectId}" style="display: inline-block; margin-top: 5px; font-size: 0.85rem; padding: 5px 10px; background-color: #3b7a57; color: #fbf3db; text-decoration: none; border-radius: 4px; font-weight: bold;">
-                             Відкрити збір
+                        <span style="color: #276345; font-weight: bold;">Завершений</span>
+                        ${targetProjectId ? `<br><a href="project.html?id=${targetProjectId}" style="display: inline-block; margin-top: 5px; font-size: 0.85rem; padding: 5px 10px; background-color: #6b5b4b; color: #fbf3db; text-decoration: none; border-radius: 4px; font-weight: bold;">Переглянути збір</a>` : ''}
+                    `;
+                } else if (statusLower === 'схвалено' && targetProjectId) {
+                    statusHtml = `
+                        <span style="color: #3b7a57; font-weight: bold;">Схвалено</span><br>
+                        <a href="project.html?id=${targetProjectId}" style="display: inline-block; margin-top: 5px; font-size: 0.85rem; padding: 5px 10px; background-color: #3b7a57; color: #fbf3db; text-decoration: none; border-radius: 4px; font-weight: bold;">
+                            Відкрити збір
                         </a>
                     `;
                 } else if (statusLower === 'відхилено') {
-                    statusHtml = `<span style="color: #555; font-weight: bold;">Відхилено </span>`;
+                    statusHtml = `<span style="color: #555; font-weight: bold;">Відхилено</span>`;
                 }
 
                 requestsBody.innerHTML += `
@@ -140,7 +173,6 @@
         loadBeneficiaryDashboard();
     });
 
-    // --- ФУНКЦІЇ ДЛЯ ВИВОДУ ПОМИЛОК ---
     function showError(elementId, message) {
         const errorDiv = document.getElementById(elementId);
         if (errorDiv) {
@@ -156,7 +188,6 @@
         });
     }
 
-    // Відправка форми Бенефіціара
     if (requestForm) {
         requestForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -169,7 +200,6 @@
             const address = document.getElementById('req-address').value.trim();
             const fileInput = document.getElementById('req-document');
 
-            // ВАЛІДАЦІЯ
             const passportRegex = /^([А-ЯІЇЄҐA-Z]{2}\s?\d{6}|\d{9})$/i;
             if (!passport) {
                 showError('error-passport', 'Номер паспорта є обов\'язковим.');
@@ -195,7 +225,6 @@
             const fileName = fileInput.files[0].name;
 
             try {
-                // КРОК 1: Перевіряємо / Створюємо Бенефіціара
                 let beneficiaryId = null;
                 const checkBenResponse = await fetch(`/api/Beneficiary/check/${userId}`);
                 if (checkBenResponse.ok) {
@@ -226,7 +255,6 @@
                     beneficiaryId = reCheckBenData.beneficiaryData.beneficiaryId;
                 }
 
-                // КРОК 2: Відправляємо ЗАПИТ_НА_ДОПОМОГУ
                 const requestData = {
                     BeneficiaryId: beneficiaryId,
                     NeedDescription: desc,
@@ -260,9 +288,25 @@
     // ЛОГІКА ВОЛОНТЕРА
     // ==========================================
 
-    async function loadVolunteerDashboard(currentVolunteerId) {
+    async function loadVolunteerDashboard(currentVolunteerId, volunteerStatus = 'активний') {
+        activeVolunteerId = currentVolunteerId;
+        activeVolunteerStatus = volunteerStatus;
+
         btnVolunteer.style.display = 'none';
         panelVolunteer.style.display = 'block';
+
+        let blockedBanner = document.getElementById('volunteer-blocked-banner');
+        if ((volunteerStatus || '').toLowerCase() === 'заблокований') {
+            if (!blockedBanner) {
+                blockedBanner = document.createElement('div');
+                blockedBanner.id = 'volunteer-blocked-banner';
+                blockedBanner.style.cssText = 'background-color: #fdecea; border: 2px solid #d34c3d; color: #d34c3d; padding: 12px 15px; border-radius: 5px; font-weight: bold; margin-bottom: 15px;';
+                blockedBanner.textContent = 'Ваш обліковий запис волонтера заблоковано назавжди за порушення правил. Участь у нових заходах недоступна.';
+                panelVolunteer.prepend(blockedBanner);
+            }
+        } else if (blockedBanner) {
+            blockedBanner.remove();
+        }
 
         const tbody = document.getElementById('volunteer-stats-body');
         const eventsList = document.getElementById('volunteer-events-list');
@@ -271,9 +315,19 @@
         eventsList.innerHTML = '<li>Завантаження...</li>';
 
         try {
-            const response = await fetch('/api/VolunteerParticipation');
-            if (!response.ok) throw new Error('Помилка сервера');
-            const allParticipations = await response.json();
+            const [partResponse, eventsResponse] = await Promise.all([
+                fetch('/api/VolunteerParticipation'),
+                fetch('/api/Event')
+            ]);
+            if (!partResponse.ok) throw new Error('Помилка сервера');
+
+            const allParticipations = await partResponse.json();
+            const allEvents = eventsResponse.ok ? await eventsResponse.json() : [];
+
+            const eventsMap = {};
+            allEvents.forEach(ev => {
+                eventsMap[ev.eventId] = ev;
+            });
 
             const myParticipations = allParticipations.filter(p => p.volunteerId === currentVolunteerId);
 
@@ -282,7 +336,7 @@
                 if (!volunteerTotals[p.volunteerId]) {
                     volunteerTotals[p.volunteerId] = 0;
                 }
-                volunteerTotals[p.volunteerId] += p.hoursWorked;
+                volunteerTotals[p.volunteerId] += (p.hoursWorked || 0);
             });
 
             const myTotalHours = volunteerTotals[currentVolunteerId] || 0;
@@ -300,22 +354,94 @@
             tbody.innerHTML = '';
             eventsList.innerHTML = '';
 
-            let hasCompleted = false;
+            const monthNames = [
+                'Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень',
+                'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'
+            ];
+
+            const hoursByMonth = {};
             let hasUpcoming = false;
 
             myParticipations.forEach(p => {
-                if (p.hoursWorked > 0) {
-                    hasCompleted = true;
-                    tbody.innerHTML += `<tr><td>Захід №${p.eventId}</td><td>${p.hoursWorked} год.</td></tr>`;
+                const hours = p.hoursWorked || 0;
+                if (hours > 0) {
+                    const ev = eventsMap[p.eventId];
+                    let monthKey = 'unknown';
+                    let monthLabel = `Захід №${p.eventId}`;
+
+                    if (ev && ev.eventDate) {
+                        const d = new Date(ev.eventDate);
+                        if (!isNaN(d.getTime())) {
+                            const year = d.getFullYear();
+                            const monthIndex = d.getMonth();
+                            monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+                            monthLabel = `${monthNames[monthIndex]} ${year}`;
+                        }
+                    }
+
+                    if (!hoursByMonth[monthKey]) {
+                        hoursByMonth[monthKey] = { label: monthLabel, hours: 0 };
+                    }
+                    hoursByMonth[monthKey].hours += hours;
                 }
 
                 if (p.statusPresence === 'зареєстровано') {
                     hasUpcoming = true;
-                    eventsList.innerHTML += `<li>Захід №${p.eventId} — <span>Очікується</span></li>`;
+                    const ev = eventsMap[p.eventId];
+
+                    if (ev) {
+                        const evDateStr = ev.eventDate
+                            ? new Date(ev.eventDate).toLocaleString('uk-UA', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            })
+                            : 'Дата не вказана';
+
+                        const locationStr = ev.location || 'Місце не вказано';
+                        const projectLink = ev.projectId ? `project.html?id=${ev.projectId}` : '#';
+
+                        const projStatus = (ev.projectStatus || '').toLowerCase();
+                        const isCompleted = projStatus === 'завершено' || projStatus === 'завершений';
+                        const statusHtml = isCompleted
+                            ? `<span style="color: #276345; font-weight: bold;">Завершено</span>`
+                            : `<span style="color: #d34c3d; font-weight: bold;">Очікується</span>`;
+
+                        const cancelBtnHtml = !isCompleted
+                            ? `<div style="margin-top: 8px;"><button onclick="cancelEventFromProfile(${p.participationId})" class="btn-simple" style="padding: 4px 12px; font-size: 0.85rem; background-color: #fbf3db; color: #d34c3d; border-color: #d34c3d;">Скасувати реєстрацію</button></div>`
+                            : '';
+
+                        eventsList.innerHTML += `
+                            <li style="margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #b3a886;">
+                                <a href="${projectLink}" style="font-weight: bold; color: #276345; text-decoration: underline; font-size: 1.05rem;">
+                                    ${ev.title}
+                                </a>
+                                — ${statusHtml}
+                                <div style="font-size: 0.9rem; color: #555; margin-top: 4px; line-height: 1.5;">
+                                    <strong>Коли:</strong> ${evDateStr}<br>
+                                    <strong>Де:</strong> ${locationStr}
+                                </div>
+                                ${cancelBtnHtml}
+                            </li>
+                        `;
+                    } else {
+                        eventsList.innerHTML += `<li>Захід №${p.eventId} — <span>Очікується</span></li>`;
+                    }
                 }
             });
 
-            if (!hasCompleted) tbody.innerHTML = '<tr><td colspan="2">У вас ще немає відпрацьованих годин.</td></tr>';
+            const sortedMonthKeys = Object.keys(hoursByMonth).sort().reverse();
+            if (sortedMonthKeys.length > 0) {
+                sortedMonthKeys.forEach(key => {
+                    const item = hoursByMonth[key];
+                    tbody.innerHTML += `<tr><td>${item.label}</td><td>${item.hours} год.</td></tr>`;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="2">У вас ще немає відпрацьованих годин.</td></tr>';
+            }
+
             if (!hasUpcoming) eventsList.innerHTML = '<li>Немає запланованих заходів.</li>';
 
         } catch (error) {
@@ -325,6 +451,36 @@
         }
     }
 
+    // Скасування реєстрації прямо з кабінету волонтера
+    window.cancelEventFromProfile = async function (participationId) {
+        if (!confirm('Ви впевнені, що хочете скасувати реєстрацію на цей захід та звільнити місце?')) return;
+
+        try {
+            const res = await fetch(`/api/VolunteerParticipation/${participationId}`, {
+                method: 'DELETE'
+            });
+
+            if (res.ok) {
+                alert('Реєстрацію скасовано, місце звільнено.');
+                if (activeVolunteerId) {
+                    loadVolunteerDashboard(activeVolunteerId, activeVolunteerStatus);
+                }
+            } else {
+                const errText = await res.text();
+                let msg = 'Не вдалося скасувати реєстрацію.';
+                try {
+                    const errData = JSON.parse(errText);
+                    if (errData.message) msg = errData.message;
+                } catch {
+                    if (errText) msg = errText;
+                }
+                alert(msg);
+            }
+        } catch {
+            alert("Помилка зв'язку з сервером.");
+        }
+    };
+
     btnVolunteer.addEventListener('click', async () => {
         try {
             const response = await fetch('/api/Volunteer', {
@@ -333,11 +489,17 @@
                 body: JSON.stringify({ UserId: parseInt(userId) })
             });
 
-            if (!response.ok) return;
+            if (!response.ok) {
+                const errText = await response.text();
+                if (errText) alert(errText);
+                return;
+            }
 
             const checkResponse = await fetch(`/api/Volunteer/check/${userId}`);
             const checkData = await checkResponse.json();
-            if (checkData.isVolunteer) loadVolunteerDashboard(checkData.volunteerData.volunteerId);
+            if (checkData.isVolunteer) {
+                loadVolunteerDashboard(checkData.volunteerData.volunteerId, checkData.volunteerData.status);
+            }
         } catch (error) {
             console.error("Помилка з'єднання з сервером.");
         }
@@ -351,7 +513,7 @@
         if (checkVolResponse.ok) {
             const checkVolData = await checkVolResponse.json();
             if (checkVolData.isVolunteer) {
-                loadVolunteerDashboard(checkVolData.volunteerData.volunteerId);
+                loadVolunteerDashboard(checkVolData.volunteerData.volunteerId, checkVolData.volunteerData.status);
             }
         }
     } catch (error) {

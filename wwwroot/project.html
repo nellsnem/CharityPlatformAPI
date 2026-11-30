@@ -40,7 +40,7 @@
                     </div>
                 </div>
 
-                <!-- НОВИЙ БЛОК: Інформація про волонтерський захід -->
+                <!-- БЛОК: Інформація про волонтерський захід -->
                 <div id="project-event-block" style="display: none; background-color: #fff; border: 2px solid #3b7a57; border-radius: 8px; padding: 20px; margin-bottom: 30px; box-shadow: 2px 2px 0px #3b7a57;">
                     <h3 style="margin-top: 0; color: #3b7a57; font-size: 1.4rem;"> Заплановано волонтерський захід!</h3>
                     <div style="font-size: 1.1rem; line-height: 1.6;">
@@ -54,9 +54,10 @@
                             <div id="event-info-desc" style="margin-top: 5px; font-style: italic; white-space: pre-wrap;"></div>
                         </div>
 
-                        <!-- Кнопка приєднання та повідомлення -->
+                        <!-- Кнопки приєднання / скасування та повідомлення -->
                         <div style="margin-top: 20px; text-align: right; border-top: 2px dashed #3b7a57; padding-top: 15px;">
-                            <button id="btn-join-event" class="btn-simple btn-primary" style="display: none; padding: 10px 25px; font-size: 1.1rem;"> Приєднатися до заходу</button>
+                            <button id="btn-join-event" class="btn-simple btn-primary" style="display: none; padding: 10px 25px; font-size: 1.1rem;">Приєднатися до заходу</button>
+                            <button id="btn-cancel-event-join" class="btn-simple" style="display: none; padding: 10px 25px; font-size: 1.05rem; background-color: #fbf3db; color: #d34c3d; border-color: #d34c3d;">Скасувати реєстрацію</button>
                             <div id="join-event-message" style="color: #d34c3d; font-weight: bold; margin-top: 10px;"></div>
                         </div>
                     </div>
@@ -110,7 +111,7 @@
                     <!-- Блок успішного донату -->
                     <div id="donate-success-view" style="display: none; text-align: center; margin-top: 20px;">
                         <h3 style="color: #3b7a57;"> Платіж успішно оброблено!</h3>
-                        <p>Щиро дякуємо за вашу підтримка. Кожна гривня наближає нас до мети.</p>
+                        <p>Щиро дякуємо за вашу підтримку. Кожна гривня наближає нас до мети.</p>
                         <button id="btn-donate-again" class="btn-simple" style="margin-top: 15px;">Зробити ще один донат</button>
                     </div>
                 </div>
@@ -118,6 +119,6 @@
         </div>
     </div>
 
-    <script src="js/project.js"></script>
+    <script src="js/project.js?v=2"></script>
 </body>
 </html>

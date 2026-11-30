@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результати та рейтинг волонтерів - БО "ЄДНІСТЬ"</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .rating-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .retro-panel {
+            background-color: #fbf3db;
+            border: 2px solid #3b2a1a;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 5px 5px 0px #3b2a1a;
+        }
+
+            .retro-panel h3 {
+                margin-top: 0;
+                margin-bottom: 18px;
+                font-size: 1.9rem;
+                border-bottom: 2px dashed #3b2a1a;
+                padding-bottom: 10px;
+            }
+
+        .month-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-box {
+            padding: 18px 15px;
+            border: 2px solid #3b2a1a;
+            border-radius: 6px;
+            box-shadow: 3px 3px 0px #3b2a1a;
+            color: #fbf3db;
+        }
+
+            .stat-box .stat-label {
+                font-size: 0.9rem;
+                opacity: 0.92;
+                margin-bottom: 8px;
+            }
+
+            .stat-box .stat-value {
+                font-size: 1.75rem;
+                font-weight: 700;
+                line-height: 1.2;
+            }
+
+        @media (max-width: 900px) {
+            .rating-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-border"></div>
+
+    <nav>
+        <h1>БО "ЄДНІСТЬ"</h1>
+        <div class="links">
+            <a href="index.html">на головну</a>
+            <a href="auth.html" id="auth-link" class="btn-nav">увійти</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 class="page-title">наші результати та рейтинг волонтерів</h2>
+
+        <div class="rating-layout">
+            <!-- ЛІВА КОЛОНКА: РЕЗУЛЬТАТИ ПОТОЧНОГО МІСЯЦЯ -->
+            <div class="retro-panel">
+                <h3 style="color: #3b7a57;">Підсумки за <span id="current-month-title">поточний місяць</span></h3>
+
+                <div class="month-stats-grid">
+                    <div class="stat-box" style="background-color: #3b7a57;">
+                        <div class="stat-label">Успішних проєктів</div>
+                        <div class="stat-value" id="stat-projects-month">0</div>
+                    </div>
+
+                    <div class="stat-box" style="background-color: #d34c3d;">
+                        <div class="stat-label">Зібрано донатів</div>
+                        <div class="stat-value" id="stat-donations-month">0 ₴</div>
+                    </div>
+
+                    <div class="stat-box" style="background-color: #3b2a1a;">
+                        <div class="stat-label">Волонтерських годин</div>
+                        <div class="stat-value" id="stat-hours-month">0 год.</div>
+                    </div>
+
+                    <div class="stat-box" style="background-color: #6b5b4b;">
+                        <div class="stat-label">Проведено заходів</div>
+                        <div class="stat-value" id="stat-events-month">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ПРАВА КОЛОНКА: ТАБЛИЦЯ РЕЙТИНГУ ВОЛОНТЕРІВ -->
+            <div class="retro-panel">
+                <h3 style="color: #d34c3d;">Рейтинг волонтерів фонду</h3>
+                <p style="margin-top: 0; font-size: 0.95rem; color: #555;">
+                    Усі активні волонтери організації, відсортовані за кількістю відпрацьованих годин.
+                </p>
+
+                <table class="retro-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 85px;">Місце</th>
+                            <th>Волонтер</th>
+                            <th style="width: 150px;">Години</th>
+                        </tr>
+                    </thead>
+                    <tbody id="volunteers-rating-body">
+                        <tr><td colspan="3">Завантаження рейтингу...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/rating.js?v=2"></script>
+</body>
+</html>

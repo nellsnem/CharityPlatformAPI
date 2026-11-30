@@ -127,14 +127,25 @@ namespace CharityPlatformAPI.Controllers
         public async Task<ActionResult> DeleteBeneficiary(int id)
         {
             var beneficiary = await _context.Beneficiaries.FindAsync(id);
-            if(beneficiary == null)
+            if (beneficiary == null)
             {
-                return NotFound("Бенефеціара з таким ID не знайдено.");
+                return NotFound(new { message = "Бенефіціара з таким ID не знайдено." });
             }
 
             beneficiary.Status = "заблокований";
+
+            // Автоматично відхиляємо всі його нові заявки
+            var pendingRequests = await _context.HelpRequests
+                .Where(r => r.BeneficiaryId == id && r.Status.ToLower() == "нове")
+                .ToListAsync();
+
+            foreach (var req in pendingRequests)
+            {
+                req.Status = "відхилено";
+            }
+
             await _context.SaveChangesAsync();
-            return Ok("Бенефеціара успішно заблоковано!");
+            return Ok(new { message = "Бенефіціара заблоковано назавжди, а всі його нові заявки відхилено." });
         }
         //ПЕРЕВІРИТИ СТАТУС
         [HttpGet("check/{userId}")]
